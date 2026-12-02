@@ -307,9 +307,30 @@ footer .f-date{margin-top:14px; font-size:.8rem; letter-spacing:.24em; text-tran
   *,*::before,*::after{animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important}
   html{scroll-behavior:auto}
 }
+
+/* ============ música de fondo ============ */
+.music-control{
+  position:fixed; right:18px; bottom:18px; z-index:150;
+  display:inline-flex; align-items:center; gap:9px;
+  padding:11px 16px; border:2px solid var(--ink); border-radius:999px;
+  background:var(--card); color:var(--ink); box-shadow:4px 4px 0 rgba(74,50,38,.22);
+  font:800 .9rem 'Nunito',sans-serif; cursor:pointer;
+}
+.music-control:hover{transform:translateY(-2px)}
+.music-control:focus-visible{outline:3px solid var(--sky-dark); outline-offset:3px}
+.music-control svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:560px){.music-control{right:12px;bottom:12px;padding:10px 13px;font-size:.82rem}}
+
 </style>
 </head>
 <body>
+  <!-- Música de fondo: coloca pretty-little-baby.mp3 junto a index.html.
+     La reproducción automática con sonido puede ser bloqueada por el navegador. -->
+<audio id="backgroundMusic" src="pretty-little-baby.mp3" preload="none" loop></audio>
+<button class="music-control" id="musicToggle" type="button" aria-label="Reproducir música de fondo">
+  <svg id="musicIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+  <span id="musicLabel">Escuchar música</span>
+</button>
 <!-- cinta superior -->
 <div class="ribbon" aria-hidden="true">
   <div class="track" id="ribbonTrack"></div>
@@ -1099,6 +1120,48 @@ const io = new IntersectionObserver(entries => {
   });
 }, {threshold:.15});
 $$('.reveal').forEach(el => io.observe(el));
+})();
+</script>
+<script>
+(() => {
+  const audio = document.getElementById('backgroundMusic');
+  const button = document.getElementById('musicToggle');
+  const label = document.getElementById('musicLabel');
+  const icon = document.getElementById('musicIcon');
+  if (!audio || !button || !label || !icon) return;
+
+  function updateMusicButton(playing) {
+    label.textContent = playing ? 'Pausar música' : 'Escuchar música';
+    button.setAttribute('aria-label', playing ? 'Pausar música de fondo' : 'Reproducir música de fondo');
+    icon.innerHTML = playing
+      ? '<path d="M8 5v14M16 5v14"/>'
+      : '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>';
+  }
+
+  async function playMusic() {
+    try {
+      await audio.play();
+      updateMusicButton(true);
+    } catch (error) {
+      updateMusicButton(false);
+      label.textContent = 'Toca para escuchar';
+    }
+  }
+
+  button.addEventListener('click', async () => {
+    if (audio.paused) await playMusic();
+    else { audio.pause(); updateMusicButton(false); }
+  });
+  audio.addEventListener('play', () => updateMusicButton(true));
+  audio.addEventListener('pause', () => updateMusicButton(false));
+  audio.addEventListener('error', () => {
+    updateMusicButton(false);
+    label.textContent = 'Audio no disponible';
+    button.title = 'Añade pretty-little-baby.mp3 junto a index.html';
+  });
+
+  // Intenta iniciar al entrar; si el navegador lo bloquea, queda el botón visible.
+  playMusic();
 })();
 </script>
 </body>
